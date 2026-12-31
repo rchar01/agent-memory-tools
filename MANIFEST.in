@@ -1,0 +1,20 @@
+# Start fresh: setuptools may have read a cached SOURCES.txt.
+global-exclude *
+include LICENSE MANIFEST.in Makefile README.md pyproject.toml setup.cfg
+include .containerignore Containerfile.dev
+include scripts/build scripts/devshell scripts/in-container scripts/lint scripts/sources.sh scripts/test
+include src/agent_memory_tools/__init__.py src/agent_memory_tools/cli.py
+include src/agent_memory_tools/maintenance.py src/agent_memory_tools/mcp_server.py
+include src/agent_memory_tools/records.py src/agent_memory_tools/schema.sql
+include src/agent_memory_tools/search.py src/agent_memory_tools/security.py
+include src/agent_memory_tools/store.py src/agent_memory_tools/tools.py
+include tests/test_cli.py tests/test_distribution.py tests/test_mcp.py tests/test_mcp_transport.py
+include tests/test_search.py tests/test_store.py tests/test_tools.py
+include assets/brand/README.md assets/brand/agent-memory-tools-forge-icon.svg
+include assets/brand/agent-memory-tools-forge-icon-tokens.css
+include assets/brand/agent-memory-tools-forge-avatar-transparent-512.png
+include assets/brand/agent-memory-tools-forge-avatar-light-512.png
+include benchmarks/recall.py
+include docs/README.md docs/usage.md docs/operations.md docs/opencode.md docs/memory-system-spec.md
+include integrations/opencode/instructions.md integrations/opencode/memory-manager.md
+include integrations/opencode/opencode.json.example

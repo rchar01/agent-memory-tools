@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd -P -- "$(dirname -- "$0")/.."
+shellcheck -x scripts/build scripts/devshell scripts/in-container scripts/lint scripts/sources.sh scripts/test
+ruff check --no-cache src/agent_memory_tools tests benchmarks

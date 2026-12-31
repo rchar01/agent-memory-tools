@@ -1,12 +1,10 @@
 # Documentation
 
-Canonical documentation for Agent Memory Tools lives here.
+The [quick start](../README.md#quick-start) creates a disposable store
+and retrieves a memory by file path.
 
-- [Usage](usage.md) - install, initialize, configure, and run the CLI.
-- [Day-2 Operations](operations.md) - update, editable install, backup, verification, and recovery workflows.
-- [Memory System Specification](memory-system-spec.md) - memory directory, entry format, retrieval behavior, and quality rules.
-- [Tooling and Agent Editing Specification](memory-tooling-and-agent-editing.md) - tool responsibilities, role permissions, write flow, cleanup flow, and verification rules.
-
-The root `README.md` is intentionally a quick start. These docs are the source of truth for agent behavior.
-
-OpenCode skill profile sources live in `../skillsets/` and are installed with `make install-skills`.
+- [CLI usage](usage.md) — select a database, search and edit records.
+- [OpenCode integration](opencode.md) — configure delegation, scope and approvals.
+- [Operating the store](operations.md) — verify, back up, recover and update.
+- [Memory specification](memory-system-spec.md) — check field limits, lifecycle rules and ranking.
+- [Brand assets](../assets/brand/README.md) — choose and export the project avatars.

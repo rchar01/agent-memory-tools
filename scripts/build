@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd -P -- "$(dirname -- "$0")/.."
+source scripts/sources.sh
+read_sources
+prepare_dist
+
+# Setuptools needs writable space for egg-info. Build the wheel from the sdist.
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+cp --parents -- "${sources[@]}" "$work/"
+python -m build --no-isolation "$work"
+artifacts=("$work"/dist/*.tar.gz "$work"/dist/*.whl)
+for file in "${artifacts[@]}"; do
+    target=dist/${file##*/}
+    if [[ ! -f $file || -L $target || ( -e $target && ! -f $target ) ]]; then
+        echo "Unsafe output: $target" >&2
+        exit 1
+    fi
+done
+mv -t dist -- "${artifacts[@]}"

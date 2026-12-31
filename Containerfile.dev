@@ -1,0 +1,19 @@
+FROM docker.io/library/python:3.14-slim-bookworm
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends shellcheck librsvg2-bin \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN python -m venv /opt/dev
+ENV PATH="/opt/dev/bin:$PATH" \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+# Install the test extra without installing the project or copying its source.
+COPY pyproject.toml /opt/dev/pyproject.toml
+RUN python -c 'import tomllib; print(*tomllib.load(open("/opt/dev/pyproject.toml", "rb"))["project"]["optional-dependencies"]["test"], sep="\n")' > /opt/dev/test.txt \
+ && python -m pip install --no-cache-dir --only-binary=:all: -r /opt/dev/test.txt ruff==0.17.8 \
+ && python -m pip check
+
+ENV PIP_NO_INDEX=1
+WORKDIR /workspace

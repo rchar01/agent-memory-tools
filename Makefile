@@ -4,15 +4,12 @@ SHELL := /bin/sh
 PACKAGE ?= agent-memory-tools
 CMD ?= agent-memory
 PIPX ?= pipx
-PYTHON ?= python3
-MEMORY_DIR ?=
-SKILL_PROFILE ?= role-scoped
-SKILL_GROUP ?=
-SKILL_NAMES ?=
-MEMORY_ARGS := $(if $(strip $(MEMORY_DIR)),--memory-dir "$(MEMORY_DIR)",)
-DEFAULT_MEMORY_DIR := $(HOME)/.local/share/agent-memory-tools/memory
+DB ?= $(or $(AGENT_MEMORY_DB),$(HOME)/.local/share/agent-memory-tools/memory.db)
+MCP ?= 0
+INSTALL_SPEC := $(if $(filter 1,$(MCP)),.[mcp],.)
+export PACKAGE CMD PIPX DB MCP INSTALL_SPEC MEMORY_DIR
 
-.PHONY: help check-pipx check-command install install-editable uninstall reinstall install-skills uninstall-skills update test verify backup
+.PHONY: help shell test lint build check-pipx check-command install install-editable uninstall reinstall update verify backup
 
 ## Show available commands
 help:
@@ -29,66 +26,58 @@ help:
 		} \
 	' $(MAKEFILE_LIST) | sort
 
-## Install the CLI with pipx
+## Open an interactive development container
+shell:
+	./scripts/devshell
+
+## Run the full test suite in Podman
+test:
+	./scripts/in-container ./scripts/test
+
+## Check Python and shell code in Podman
+lint:
+	./scripts/in-container ./scripts/lint
+
+## Build the source archive and wheel in dist/ using Podman
+build:
+	./scripts/in-container --dist ./scripts/build
+
+## Install with pipx (MCP=1 for the stdio server)
 install: check-pipx
-	$(PIPX) install .
+	"$$PIPX" install "$$INSTALL_SPEC"
 
 ## Install the CLI in editable mode for development
 install-editable: check-pipx
-	$(PIPX) install --force --editable .
+	"$$PIPX" install --force --editable "$$INSTALL_SPEC"
 
 ## Uninstall the pipx app environment, keeping memory data untouched
 uninstall: check-pipx
-	$(PIPX) uninstall $(PACKAGE)
+	"$$PIPX" uninstall "$$PACKAGE"
 
 ## Reinstall the CLI from the current checkout
 reinstall: check-pipx
-	$(PIPX) install --force .
+	"$$PIPX" install --force "$$INSTALL_SPEC"
 
-## Install skills; set SKILL_PROFILE, SKILL_GROUP, SKILL_NAMES, or SKILLS_DIR as needed
-install-skills:
-	@SKILL_PROFILE="$(SKILL_PROFILE)" SKILL_GROUP="$(SKILL_GROUP)" ./scripts/install-skills $(SKILL_NAMES)
+## Update the installed CLI in order (repeat MCP=1 to keep the extra)
+update: check-pipx
+	$(MAKE) backup
+	$(MAKE) test
+	$(MAKE) reinstall
+	$(MAKE) verify
 
-## Remove skills; set SKILL_PROFILE, SKILL_GROUP, SKILL_NAMES, or SKILLS_DIR as needed
-uninstall-skills:
-	@SKILL_PROFILE="$(SKILL_PROFILE)" SKILL_GROUP="$(SKILL_GROUP)" ./scripts/uninstall-skills $(SKILL_NAMES)
-
-## Back up memory, run tests, reinstall, then verify
-update: backup test reinstall verify
-
-## Run package tests
-test:
-	$(PYTHON) -m pytest -o addopts='' tests
-
-## Verify the configured memory store
+## Verify the database (DB=/path/to/memory.db)
 verify: check-command
-	$(CMD) $(MEMORY_ARGS) verify
+	"$$CMD" --db "$$DB" verify
 
-## Create a memory backup archive
-backup:
-	@if command -v "$(CMD)" >/dev/null 2>&1 && $(CMD) --help 2>/dev/null | awk '/backup/ { found = 1 } END { exit found ? 0 : 1 }'; then \
-		$(CMD) $(MEMORY_ARGS) backup; \
-	else \
-		mem_dir="$(if $(strip $(MEMORY_DIR)),$(MEMORY_DIR),$${AGENT_MEMORY_DIR:-$(DEFAULT_MEMORY_DIR)})"; \
-		if [ ! -d "$$mem_dir" ]; then \
-			printf '%s\n' "Memory directory not found: $$mem_dir" >&2; \
-			exit 1; \
-		fi; \
-		backup_dir="$$(dirname "$$mem_dir")/backups"; \
-		stamp="$$(date -u +%Y%m%d-%H%M%SZ)"; \
-		mkdir -p "$$backup_dir"; \
-		tar -czf "$$backup_dir/agent-memory-backup-$$stamp.tar.gz" -C "$$(dirname "$$mem_dir")" "$$(basename "$$mem_dir")"; \
-		printf '%s\n' "Created backup: $$backup_dir/agent-memory-backup-$$stamp.tar.gz"; \
-	fi
+## Create a verified SQLite snapshot (DB=/path/to/memory.db)
+backup: check-command
+	"$$CMD" --db "$$DB" backup
 
 check-pipx:
-	@command -v "$(PIPX)" >/dev/null 2>&1 || { \
-		printf '%s\n' "$(PIPX) not found. Install it with: sudo apt install pipx" >&2; \
-		exit 1; \
-	}
+	@case "$$MCP" in 0|1) ;; *) echo "Use MCP=0 or MCP=1" >&2; exit 1 ;; esac
+	@command -v "$$PIPX" >/dev/null 2>&1 || { echo "Install pipx first" >&2; exit 1; }
 
 check-command:
-	@command -v "$(CMD)" >/dev/null 2>&1 || { \
-		printf '%s\n' "$(CMD) not found. Run: make install" >&2; \
-		exit 1; \
-	}
+	@test -n "$$DB" || { echo "DB is required" >&2; exit 1; }
+	@test -z "$$MEMORY_DIR$$AGENT_MEMORY_DIR" || { echo "Unset MEMORY_DIR and AGENT_MEMORY_DIR; select a database file with DB" >&2; exit 1; }
+	@command -v "$$CMD" >/dev/null 2>&1 || { echo "Run make install first" >&2; exit 1; }

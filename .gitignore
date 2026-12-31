@@ -19,13 +19,32 @@ dist/
 
 # Virtual environments
 .venv/
+.venv-*/
 venv/
 env/
 
-# Local runtime data
+# Local configuration and notes
+.env
+.env.*
+!.env.example
+/.opencode/
+/opencode.json
+/opencode.jsonc
+/private/
+/docs/private/
+/docs/plans/
+/docs/decisions/
+
+# Memory data and SQLite sidecars
 memory/
 backups/
 .memory.lock
+*.db
+*.sqlite
+*.sqlite3
+*-journal
+*-wal
+*-shm
 
 # Editor and OS files
 .idea/

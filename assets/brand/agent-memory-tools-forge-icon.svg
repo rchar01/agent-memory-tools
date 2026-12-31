@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"
+     role="img" aria-labelledby="title description" fill="none" stroke="#2b2c36"
+     stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Agent Memory Tools</title>
+  <desc id="description">A folder and memory note behind a terminal and a violet circuit badge.</desc>
+
+  <path id="folder" fill="#ebe7e1"
+        d="M104 360V98Q104 74 128 74H207Q220 74 228 85L241 102Q248 111 260 111H422
+           Q446 111 446 135V336Q446 360 422 360Z"/>
+
+  <g id="note">
+    <path fill="#fffcf6" d="M130 286V161Q130 141 150 141H221Q230 141 236 148L257 172
+                              Q263 179 263 188V286Z"/>
+    <path stroke="#7556bd" d="M157 197V168L175 190L193 168V197"/>
+    <path stroke="#93897e" d="M157 223H235M157 248H214"/>
+  </g>
+
+  <g id="files" stroke-width="7">
+    <path d="M298 162H287V261H298M287 212H298"/>
+    <path fill="#fffcf6" d="M313 144H331L342 155V180H313Z"/>
+    <path fill="#a48aef" d="M311 197H324L330 203H344V227H311Z
+                            M311 246H324L330 252H344V276H311Z"/>
+    <path stroke="#93897e" stroke-width="9" d="M363 162H408M363 212H408M363 261H394"/>
+  </g>
+
+  <g id="terminal">
+    <rect x="72" y="286" width="204" height="124" rx="17" stroke="#fffcf6" stroke-width="22"/>
+    <rect x="72" y="286" width="204" height="124" rx="17" fill="#393a49"/>
+    <path fill="#7556bd" d="M72 326V303A17 17 0 0 1 89 286H259A17 17 0 0 1 276 303V326Z"/>
+    <g fill="#fffcf6" stroke="none">
+      <circle cx="95" cy="306" r="5"/>
+      <circle cx="113" cy="306" r="5"/>
+      <circle cx="131" cy="306" r="5"/>
+    </g>
+    <path stroke="#c9b6ff" d="M98 352L115 368L98 384M134 384H156"/>
+  </g>
+
+  <g id="memory">
+    <circle cx="374" cy="369" r="61" fill="#a48aef"/>
+    <g stroke-width="7">
+      <path fill="#fffcf6" d="M374 340C366 325 346 327 343 343C329 345 325 361 334 369
+                                C324 380 331 395 344 396C348 412 367 412 374 399
+                                C381 412 400 412 404 396C417 395 424 380 414 369
+                                C423 361 419 345 405 343C402 327 382 325 374 340Z"/>
+      <path d="M374 340V399"/>
+    </g>
+    <g stroke-width="5">
+      <path d="M374 369H363L354 380M374 356L355 351M374 376H384L393 385M384 376L393 357"/>
+      <circle cx="354" cy="380" r="5" fill="#fffcf6"/>
+      <circle cx="355" cy="351" r="5" fill="#fffcf6"/>
+      <circle cx="393" cy="385" r="5" fill="#fffcf6"/>
+      <circle cx="393" cy="357" r="5" fill="#fffcf6"/>
+    </g>
+  </g>
+</svg>

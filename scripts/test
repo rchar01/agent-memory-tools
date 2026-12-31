@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd -P -- "$(dirname -- "$0")/.."
+if (( $# == 0 )); then
+    # An omitted test module would otherwise disappear from pytest discovery.
+    for suite in tests/test_{cli,distribution,mcp,mcp_transport,search,store,tools}.py; do
+        if [[ ! -f $suite ]]; then
+            echo "Missing required suite: $suite (check MANIFEST.in)" >&2
+            exit 1
+        fi
+    done
+    set -- tests
+fi
+exec python -m pytest -p no:cacheprovider -o addopts='' -ra "$@"

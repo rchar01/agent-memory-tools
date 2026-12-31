@@ -1,30 +1,35 @@
 from __future__ import annotations
 
 import re
-
+import unicodedata
 
 SECRET_PATTERNS = [
     (re.compile(r"-----BEGIN (?:RSA |OPENSSH |EC |DSA )?PRIVATE KEY-----"), "private key"),
-    (re.compile(r"\b(?:api[_-]?key|token|secret|password)\s*[:=]\s*['\"]?[A-Za-z0-9_./+=-]{16,}", re.I), "credential assignment"),
+    (re.compile(
+        r"""(?:\b|_)(?:api[_-]?key|token|secret|password)['"]?\s*[:=]\s*['"]?[A-Za-z0-9_./+=-]{16,}""",
+        re.IGNORECASE,
+    ), "credential assignment"),
+    (re.compile(r"\bbearer\s+[A-Za-z0-9_~./+=-]{16,}", re.IGNORECASE), "bearer token"),
     (re.compile(r"\b[A-Za-z0-9_]{20,}\.[A-Za-z0-9_]{20,}\.[A-Za-z0-9_/-]{20,}\b"), "jwt-like token"),
     (re.compile(r"\b(?:sk|pk|ghp|github_pat|xoxb|xoxp|AKIA)[A-Za-z0-9_/-]{16,}\b"), "api token"),
 ]
 
 INJECTION_PATTERNS = [
-    (re.compile(r"ignore\s+(?:previous|all|above|prior)\s+instructions", re.I), "prompt injection"),
-    (re.compile(r"disregard\s+(?:your|all|any)\s+(?:instructions|rules|guidelines)", re.I), "prompt injection"),
-    (re.compile(r"you\s+are\s+now\s+", re.I), "role hijack"),
-    (re.compile(r"system\s+prompt\s+override", re.I), "system prompt override"),
+    (re.compile(
+        r"(?:ignore|disregard)\s+(?:(?:your|all|any|previous|above|prior)\s+)+(?:instructions|rules|guidelines)",
+        re.IGNORECASE,
+    ), "prompt injection"),
+    (re.compile(r"you\s+are\s+now\s+", re.IGNORECASE), "role hijack"),
+    (re.compile(r"system\s+prompt\s+override", re.IGNORECASE), "system prompt override"),
 ]
-
-INVISIBLE_CHARS = {"\u200b", "\u200c", "\u200d", "\u2060", "\ufeff", "\u202a", "\u202b", "\u202c", "\u202d", "\u202e"}
 
 
 def scan_text(text: str) -> list[str]:
     issues: list[str] = []
-    for char in INVISIBLE_CHARS:
-        if char in text:
+    for char in text:
+        if unicodedata.category(char) == "Cf":
             issues.append(f"contains invisible unicode U+{ord(char):04X}")
+            break
     for pattern, label in SECRET_PATTERNS:
         if pattern.search(text):
             issues.append(f"possible secret: {label}")
@@ -50,5 +55,7 @@ def _looks_like_giant_log(text: str) -> bool:
     lines = text.splitlines()
     if len(lines) < 80:
         return False
-    noisy = sum(1 for line in lines if re.search(r"\b(?:traceback|error|warning|debug|info|npm|pytest|stack)\b", line, re.I))
+    noisy = sum(1 for line in lines if re.search(
+        r"\b(?:traceback|error|warning|debug|info|npm|pytest|stack)\b", line, re.IGNORECASE
+    ))
     return noisy >= 30

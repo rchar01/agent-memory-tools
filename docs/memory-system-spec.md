@@ -1,325 +1,85 @@
 # Memory System Specification
 
-## Purpose
-
-The memory system stores durable knowledge from completed work so future agents can retrieve relevant context without loading full task history.
-
-Memory is not a task log, chat transcript, or diff dump. It stores only information useful for future work.
-
-The system is:
-
-- Global.
-- Markdown-based.
-- Shared across projects.
-- Retrieved selectively.
-- Human-readable.
-- Maintained by dedicated memory agents.
-
-## Directory Structure
-
-```text
-memory/
-├── INDEX.md
-├── entries/
-│   ├── auth-token-format.md
-│   ├── billing-redis-tests.md
-│   └── ...
-├── archive/
-│   └── 2026-05/
-└── README.md
-```
-
-`INDEX.md` is a short searchable index of active memories. Retrieval tools use it to discover candidate entries.
-
-`entries/` contains one Markdown file per active memory.
-
-`archive/` contains old, stale, merged, or low-value memories. Archived memories are normally excluded from retrieval.
-
-`README.md` explains memory rules and local permissions for that memory store.
-
-## Core Rule
-
-Do not load all memory into a coding agent context.
-
-Good flow:
-
-```text
-coder asks memory-retrieval
-tool reads INDEX.md
-tool opens selected files
-tool returns 1-5 relevant memories
-```
-
-Bad flow:
-
-```text
-coder opens all memory files
-coder dumps the memory store into context
-```
-
-Only the retrieval brief should enter the active agent context.
-
-## Index Format
-
-`INDEX.md` must be short and scan-friendly.
-
-Example:
-
-```md
-# Memory Index
-
-## Active Memories
-
-### auth-token-format
-
-File: `entries/auth-token-format.md`  
-Project: `backend`  
-Tags: `auth, jwt, contract, dashboard`  
-Importance: `0.9`  
-Summary: JWT validation moved to shared middleware; dashboard depends on token shape.
-
----
-```
-
-Each index entry must include:
-
-- Memory id.
-- File path.
-- Project.
-- Tags.
-- Importance.
-- One-sentence summary.
-
-The index must not contain full details.
-
-## Entry Format
-
-Each memory entry is a separate Markdown file with frontmatter.
-
-```md
----
-id: auth-token-format
-project: backend
-tags: [auth, jwt, contract, dashboard]
-importance: 0.9
-created: 2026-05-12
-updated: 2026-05-12
-status: active
----
-
-# JWT validation moved to shared middleware
-
-## Summary
-
-JWT validation now happens in shared backend middleware instead of individual route handlers.
-
-## Decisions
-
-- Do not parse JWT tokens directly inside route handlers.
-- Use `src/middleware/auth.ts` for token validation.
-- Keep token payload shape stable because dashboard and workers depend on it.
-
-## Impact
-
-- Backend auth routes are simpler.
-- Dashboard may break if token payload fields change.
-- Background workers should be checked before changing token format.
-
-## Related projects
-
-- backend
-- dashboard
-- workers
-
-## Important files
-
-- `src/middleware/auth.ts`
-- `src/auth/jwt.ts`
-- `dashboard/src/lib/auth.ts`
-
-## When to retrieve this memory
-
-- login
-- JWT validation
-- auth middleware
-- dashboard authentication
-- token payload changes
-
-## Notes
-
-This memory replaces older scattered auth validation notes.
-```
-
-## Memory ID Naming
-
-Memory IDs must be stable, readable, and kebab-case.
-
-Good:
-
-- `auth-token-format`
-- `billing-redis-tests`
-- `dashboard-order-status`
-- `shared-api-client`
-- `worker-retry-policy`
-
-Bad:
-
-- `memory-1`
-- `task-123`
-- `fix-bug`
-- `notes`
-
-The ID should describe the durable concept, not the task that created it.
-
-## What Goes Into Memory
-
-Store durable knowledge that future agents should remember:
-
-- Architecture decisions.
-- Cross-project contracts.
-- Bug causes and fixes.
-- Important file locations.
-- Testing gotchas.
-- Migration notes.
-- Shared conventions.
-- Integration assumptions.
-- Dependency relationships.
-- Repeated failure patterns.
-
-Examples:
-
-- Dashboard depends on exact order status enum names from orders-api.
-- Billing integration tests require Redis, but unit tests should not.
-- Frontend API calls should use the shared client in `lib/api/client.ts`.
-- Auth token payload changes must be checked against dashboard and workers.
-
-## What Does Not Go Into Memory
-
-Do not store:
-
-- Full diffs.
-- Full terminal logs.
-- Temporary debugging noise.
-- Secrets, API keys, or credentials.
-- Every tiny task result.
-- Information better kept in repo `AGENTS.md`.
-- Raw stack traces unless they document a recurring gotcha.
-
-A task does not automatically produce a memory. Only durable knowledge becomes memory.
-
-## Memory vs AGENTS.md vs Knowledge Docs
-
-`AGENTS.md` stores static project rules, such as test commands, coding style, framework conventions, and repo-specific constraints.
-
-Memory stores dynamic historical knowledge: what changed, why a decision was made, what broke before, and what future agents should remember.
-
-Knowledge docs store long-form durable documentation: architecture overviews, ADRs, system design notes, and integration maps.
-
-Use this split:
-
-```text
-AGENTS.md = local rules
-memory = remembered experience
-knowledge docs = long-term documentation
-```
-
-## Retrieval Behavior
-
-Only agents that need context should retrieve memory.
-
-Primary users:
-
-- `planner`, optionally for large or ambiguous planning
-- `context-builder`
-- `coder-1`
-- `coder-2`
-- `coder-3`
-- `code-reviewer`
-- `code-validator`
-- `memory-manager`
-- `git-committer`, optionally for commit context
-
-Only `memory-manager` writes, cleans, indexes, archives, or otherwise modifies memory.
-
-Retrieval flow:
-
-```text
-agent receives task
-memory-retrieval reads INDEX.md
-tool selects candidate entries
-tool opens selected files
-tool returns compact brief
-agent continues task
-```
-
-Returned brief should include:
-
-- Memory id.
-- Project.
-- Tags.
-- Importance.
-- Summary.
-- Key decisions/impact.
-- Important files.
-
-## Retrieval Ranking
-
-Prefer memories by:
-
-- Project match.
-- Tag match.
-- Summary keyword match.
-- Importance.
-- Recency.
-- Cross-project relevance.
-
-Suggested priority:
-
-```text
-same project + matching tags = highest priority
-```
-
-Default retrieval is top three memories. Maximum normal retrieval is five.
-
-## Archive Behavior
-
-Move old or low-value memories to:
-
-```text
-memory/archive/YYYY-MM/
-```
-
-Archived memories should not be listed in `INDEX.md` and should not be retrieved unless explicitly requested.
-
-## Cross-Project Work
-
-Because memory is global, every memory must include:
-
-- Project.
-- Tags.
-- Related projects, when relevant.
-
-This allows a coder working in one project to retrieve relevant memories from another project.
-
-## Quality Standard
-
-Each memory should be:
-
-- Short.
-- Specific.
-- Actionable.
-- Tagged.
-- Project-aware.
-- Easy to delete or merge.
-
-Bad:
-
-```md
-Fixed auth bug.
-```
-
-Good:
-
-```md
-Login failed locally because cookie domain was forced to production domain. Use env-specific cookie domain in `src/config/cookies.ts`.
-```
+The authoritative store is an SQLite file on a trusted local filesystem.
+The [schema](../src/agent_memory_tools/schema.sql) identifies it with
+application ID `0x414d5432` and schema version 1. An unknown version fails
+closed. The application opens one connection per operation and takes the
+SQLite writer lock before checking an expected revision.
+
+## Records
+
+`(project, id)` is unique, including inactive records. Project names are
+case-sensitive, start with an ASCII letter or digit and permit `.`, `_`
+and `-` after it. Use distinct names even for unrelated projects with the
+same directory basename.
+
+| Field | Rules |
+| --- | --- |
+| `id` | Stable lowercase ASCII kebab-case, up to 96 characters. Omit on create to derive a slug from the summary, with a generated fallback. A collision fails. |
+| `project` | Fixed by the operator at launch, up to 96 characters. |
+| `summary` | Required and nonblank, up to 1,000 characters. Put the key fact here. |
+| `type` | `decision` (default), `contract`, `procedure`, `convention`, `gotcha`, `preference`, `incident` or `migration`. |
+| `importance` | Number between 0 and 1 inclusive; default 0.5. |
+| `title`, `notes` | Optional strings of up to 300 and 8,192 characters respectively. |
+| `tags`, `files` | Arrays of lowercase kebab-case tags (64 characters each) and file references (512 each). File references are data; the server never opens them. |
+| `related_projects`, `retrieve_when` | Project names and search hints (256 characters per hint). |
+| `decisions`, `impact` | Arrays of short statements (1,000 characters each). |
+| `source_commit`, `verified_at` | Optional 7–64 digit hexadecimal Git reference and ISO date or timestamp with time zone. Use `null` to clear. |
+
+Arrays contain up to 32 nonblank strings each. Project, ID and content have
+a combined 24,000-character limit, including separators. Replacement IDs and
+archive reasons have separate limits and undergo the same safety checks.
+The store screens for common secret patterns, prompt injection, Unicode
+format controls, large diffs and long logs.
+These checks are heuristic. Review content before sending it to the tool.
+
+The store assigns `created_at`, `updated_at`, `revision` (initially 1),
+`status`, `superseded_by` and `archive_reason`. It records timestamps in UTC.
+Source claims and verification dates come from the caller. The service
+never consults Git.
+
+## Lifecycle
+
+| Operation | Preconditions | Result |
+| --- | --- | --- |
+| Remember | Unused ID | Active, revision 1 |
+| Correct | Active, matching revision | Active with updated fields |
+| Supersede | Active, matching revision, different active target in this project | Superseded, linked to the replacement |
+| Archive | Active or superseded, matching revision, nonblank reason up to 500 characters | Archived, preserving any link |
+
+Each change stores the previous record in `memory_history`, increments the
+revision, and updates both search indexes in the same transaction. A failure
+rolls back the transaction. An archived entry cannot be edited or reactivated.
+An earlier replacement can itself be retired later. History stays available
+locally. Archiving retains data, including copies in snapshots.
+
+## Retrieval
+
+1. Filter to active records owned by the current project or explicitly
+   permitted, linked projects. Apply the same rules to ID lookups.
+2. For text queries, use a case-sensitive identifier index for IDs, paths,
+   basenames and terms such as `JWT_SECRET`, `--max-chars` and `C++`.
+   SQLite's default FTS tokenizer would conflate `src/a-b.py` and `src/a_b.py`.
+3. Use quoted alphanumeric terms joined with OR for full-text search.
+   FTS5 BM25 weights IDs, titles, summaries, tags, files, hints and body
+   differently. Body includes type, decisions, impact and notes. No raw
+   query operators or SQL are accepted.
+4. Prefer exact hits, merge lexical hits in rank order and deduplicate.
+   Project match, importance and updates in the last 30 days can boost
+   relevant records. Break ties by project and ID. If the store contains
+   inaccessible active records and several lexical hits need ranking, use
+   a temporary in-memory FTS5 index of the permitted entries. This keeps
+   other projects' private text out of BM25 statistics. The extra pass scans
+   the active index and uses memory proportional to the visible corpus.
+   A database per project avoids this pass and allows separate filesystem
+   permissions. Linked recall only works within a single database.
+5. Revalidate each selected record, then return a compact JSON brief.
+   Project, ID, revision and summary come first. Long summaries may end
+   with `…`; optional evidence and lower-ranked hits may be omitted to
+   stay within budget. Arrays appear in full or are omitted. An absent
+   field may still contain data. The budget covers the JSON text inside the MCP
+   result, excluding protocol framing.
+
+No transcript capture, embedding model or model downloads are involved.
+An unsuccessful search for a paraphrase may merit a second query using
+the names of known dependencies or files.

@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd -P -- "$(dirname -- "$0")/.."
+if (( EUID == 0 )); then
+    echo "Run the development container as a non-root user" >&2
+    exit 1
+fi
+if [[ $PWD == *:* ]]; then
+    echo "Podman volume paths cannot contain ':'" >&2
+    exit 1
+fi
+
+mode=${1:-}
+if [[ $mode == --interactive || $mode == --dist ]]; then
+    shift
+fi
+if (( $# == 0 )); then
+    echo "Usage: $0 [--interactive | --dist] COMMAND [ARG ...]" >&2
+    exit 2
+fi
+
+source scripts/sources.sh
+for input in .containerignore Containerfile.dev pyproject.toml; do
+    check_source "$input"
+done
+image=$(podman --remote=false build --quiet --http-proxy=false --pull=missing \
+    -f Containerfile.dev -t localhost/agent-memory-tools-dev .)
+
+# Mount only public files, checking paths after the potentially long image build.
+read_sources
+options=()
+for path in "${sources[@]}"; do
+    options+=(--volume "$PWD/$path:/workspace/$path:ro")
+done
+case $mode in
+    --interactive)
+        options+=(-it --tmpfs /workspace/dist:mode=1777)
+        ;;
+    --dist)
+        prepare_dist
+        options+=(--volume "$PWD/dist:/workspace/dist:rw")
+        ;;
+esac
+
+exec podman --remote=false run --rm --pull=never --http-proxy=false \
+    --userns=keep-id --network=none --read-only --cap-drop=ALL \
+    --security-opt=no-new-privileges --env HOME=/tmp --workdir /workspace \
+    "${options[@]}" "$image" "$@"

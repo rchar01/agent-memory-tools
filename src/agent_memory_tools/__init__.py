@@ -1,3 +1,3 @@
-"""Local markdown memory tools for agents."""
+"""Local SQLite memory for coding agents."""
 
-__version__ = "1.1.0"
+__version__ = "2.0.0a1"

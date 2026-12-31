@@ -1,0 +1,30 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "memory": {
+        "type": "local",
+        "command": [
+          "agent-memory", "serve",
+          "--project", "example-project",
+          "--workspace", "/absolute/path/to/checkout",
+          "--read-only"
+        ],
+        "protocol": "2026-07-28",
+        "codemode": false,
+        "pool": false
+      }
+    }
+  },
+  "permissions": [
+    { "action": "memory_*", "resource": "*", "effect": "deny" },
+    { "action": "subagent", "resource": "memory-manager", "effect": "deny" }
+  ],
+  "agents": {
+    "build": {
+      "permissions": [
+        { "action": "subagent", "resource": "memory-manager", "effect": "allow" }
+      ]
+    }
+  }
+}

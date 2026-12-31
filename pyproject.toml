@@ -1,22 +1,27 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-memory-tools"
-version = "1.1.0"
-description = "Local markdown memory tools for coding agents"
+dynamic = ["version"]
+description = "Local SQLite memory for coding agents, with optional MCP over stdio"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 authors = [{ name = "Agent Memory Tools" }]
-license = { text = "MIT" }
-keywords = ["agents", "memory", "markdown", "cli"]
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["agents", "memory", "sqlite", "mcp", "cli"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
     "Environment :: Console",
     "Topic :: Software Development",
 ]
+
+[project.optional-dependencies]
+mcp = ["mcp-types>=2.4.1,<3"]
+test = ["pytest>=8", "mcp>=2.4.1,<3", "build>=1", "setuptools>=77"]
 
 [project.urls]
 Repository = "https://codeberg.org/rch/agent-memory-tools.git"
@@ -26,6 +31,14 @@ agent-memory = "agent_memory_tools.cli:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
+packages = ["agent_memory_tools"]
+include-package-data = false
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.setuptools.dynamic]
+version = {attr = "agent_memory_tools.__version__"}
+
+[tool.setuptools.package-data]
+agent_memory_tools = ["schema.sql"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

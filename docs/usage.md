@@ -1,261 +1,95 @@
-# Usage
+# CLI Usage
 
-Agent Memory Tools installs the `agent-memory` executable for local Markdown memory operations.
+Use `agent-memory --help` to list commands and `agent-memory COMMAND --help`
+for command options. See the [quick start](../README.md#quick-start) for
+installation and [OpenCode integration](opencode.md) for MCP setup.
 
-## Install
+## Select a Database
 
-Use `pipx` on Linux systems that protect system Python with PEP 668:
+Use the global `--db` option **before** the command. Otherwise the CLI uses
+`AGENT_MEMORY_DB`, then `~/.local/share/agent-memory-tools/memory.db`. Use a
+private directory outside the repository. `init` creates an empty database
+and refuses to overwrite an existing file. `backup` creates a verified copy.
+Other commands require an existing store.
 
-```bash
-sudo apt install pipx
-pipx ensurepath
-make install
+The examples below use a separate temporary database. Run them in order
+in the same shell:
+
+```sh
+example_dir="$(mktemp -d)"
+db="${example_dir:?}/memory.db"
+agent-memory --db "$db" init
+agent-memory --db "$db" verify
 ```
 
-Restart your shell, or run:
+Successful commands print one compact JSON object. `serve` reserves stdout
+for MCP. Operational errors go to stderr with exit code 1. Invalid command
+syntax exits with code 2.
 
-```bash
-source ~/.profile
+## Create and Recall
+
+Write UTF-8 JSON with `--input FILE` or `--input -` for stdin. The 64 KiB
+input limit includes JSON formatting. Duplicate keys and unknown fields are
+errors. Supply `--project` separately.
+
+```sh
+agent-memory --db "$db" remember --project billing --input - <<'JSON'
+{
+  "id": "billing-redis-tests",
+  "type": "gotcha",
+  "summary": "Billing integration tests require Redis.",
+  "tags": ["redis", "testing"],
+  "files": ["tests/integration/conftest.py"],
+  "related_projects": ["checkout"],
+  "importance": 0.8
+}
+JSON
+
+agent-memory --db "$db" recall --project billing --query "Redis testing" --explain
+agent-memory --db "$db" recall --project billing --id billing-redis-tests
+agent-memory --db "$db" recall --project checkout --allow-related billing --query "conftest.py"
 ```
 
-Verify installation:
+A successful write returns `project`, `id`, `revision` and `status`. Recall
+returns a `memories` array; an empty array is a successful search. `--explain`
+adds the match method. Supply either `--id` or a query of up to 512 characters
+and 32 distinct terms. `--limit` is 1–5 (default 3). `--max-chars` sets the
+compact JSON budget to 512–8,192 characters (default 2,000).
 
-```bash
-agent-memory --help
+Cross-project recall needs an explicit `--allow-related SOURCE` for each
+source project. Its entries must also list the current project under
+`related_projects`. An MCP client must additionally set `include_related: true`
+in the recall request. Writes always target the configured project.
+
+## Correct, Replace or Archive
+
+Check the current revision first. An update replaces the supplied fields,
+including entire arrays. It clears `verified_at` unless supplied again.
+If another writer has changed the record, review the new revision before
+retrying.
+
+```sh
+agent-memory --db "$db" update --project billing --input - <<'JSON'
+{"id":"billing-redis-tests","expected_revision":1,"summary":"The fixture starts Redis automatically."}
+JSON
+
+agent-memory --db "$db" remember --project billing --input - <<'JSON'
+{"id":"shared-test-fixture","type":"procedure","summary":"Run integration tests with the shared service fixture."}
+JSON
+
+agent-memory --db "$db" update --project billing --input - <<'JSON'
+{"id":"billing-redis-tests","expected_revision":2,"superseded_by":"shared-test-fixture"}
+JSON
+
+agent-memory --db "$db" archive --project billing --id billing-redis-tests \
+  --expected-revision 3 --reason "Replaced and documented."
+agent-memory --db "$db" history --project billing --id billing-redis-tests
 ```
 
-The equivalent direct command is:
-
-```bash
-pipx install .
-```
-
-## Alternative venv Install
-
-If `pipx` is unavailable:
-
-```bash
-python3 -m venv ~/.local/share/agent-memory-tools/venv
-~/.local/share/agent-memory-tools/venv/bin/pip install .
-ln -s ~/.local/share/agent-memory-tools/venv/bin/agent-memory ~/.local/bin/agent-memory
-```
-
-Do not use `pip --break-system-packages` unless you intentionally want to bypass your OS Python protection.
-
-## Make Targets
-
-The project includes a small Makefile for common operations:
-
-```bash
-make help
-make install
-make install-editable
-make install-skills
-make uninstall-skills
-make update
-make uninstall
-make test
-make verify
-make backup
-```
-
-`make update` performs the safe local update workflow:
-
-```text
-backup -> test -> reinstall -> verify
-```
-
-`make install-skills` copies repo skills into `${SKILLS_DIR:-$HOME/.agents/skills}`. It installs the default `role-scoped` profile unless `SKILL_PROFILE` is set.
-
-Examples:
-
-```bash
-make install-skills
-make install-skills SKILL_PROFILE=all-agents
-make install-skills SKILL_GROUP=memory-manager
-make install-skills SKILL_NAMES="memory-retrieval memory-verify"
-```
-
-Use `MEMORY_DIR` when operating on a non-default memory store:
-
-```bash
-make verify MEMORY_DIR=/path/to/memory
-make backup MEMORY_DIR=/path/to/memory
-```
-
-## Memory Directory
-
-Default location:
-
-```text
-~/.local/share/agent-memory-tools/memory
-```
-
-Set a global location:
-
-```bash
-export AGENT_MEMORY_DIR="$HOME/.agent-memory"
-```
-
-Override per command:
-
-```bash
-agent-memory --memory-dir /path/to/memory retrieve --query "auth token"
-```
-
-## Initialize
-
-```bash
-agent-memory init
-```
-
-Creates:
-
-```text
-memory/
-├── INDEX.md
-├── README.md
-├── entries/
-└── archive/
-```
-
-## Retrieve
-
-Coders and reviewers should use retrieval instead of opening the whole memory directory.
-
-```bash
-agent-memory retrieve --query "dashboard auth token" --project dashboard --tags auth,jwt
-```
-
-Default retrieval returns up to three memories. Hard maximum is five.
-
-## Agent Skills
-
-OpenCode memory skill profiles live under `skillsets/` and can be installed with:
-
-```bash
-make install-skills
-```
-
-Profiles:
-
-- `role-scoped`: default; only the mapped agents should use each skill.
-- `all-agents`: permissive skillset; every installed memory skill is available to any agent.
-
-Install the all-agents skillset:
-
-```bash
-make install-skills SKILL_PROFILE=all-agents
-```
-
-Install by agent group:
-
-```bash
-make install-skills SKILL_GROUP=memory-manager
-make install-skills SKILL_GROUP=code-validator
-```
-
-To install elsewhere:
-
-```bash
-make install-skills SKILLS_DIR=/path/to/skills
-```
-
-To install or uninstall selected skills by name:
-
-```bash
-make install-skills SKILL_NAMES="memory-retrieval memory-verify"
-make uninstall-skills SKILL_NAMES="memory-retrieval memory-verify"
-```
-
-Supported `SKILL_GROUP` values are `orchestrator`, `planner`, `context-builder`, `coder-1`, `coder-2`, `coder-3`, `code-reviewer`, `code-validator`, `memory-manager`, `git-committer`, and `all`.
-
-Installed skills:
-
-- `memory-retrieval` for agents allowed to retrieve compact memory briefs.
-- `memory-write` for `memory-manager` entry creation.
-- `memory-index-update` for `memory-manager` index regeneration.
-- `memory-clean` for `memory-manager` maintenance, backups, deduplication, archiving, and superseding.
-- `memory-verify` for `memory-manager` and `code-validator` integrity checks.
-
-The role access matrix is documented in [Tooling and Agent Editing Specification](memory-tooling-and-agent-editing.md).
-
-## Write
-
-`memory-manager` creates entries through the write command:
-
-```bash
-agent-memory write --input new-memory.yaml
-```
-
-Example input:
-
-```yaml
-id: auth-token-format
-project: backend
-tags: [auth, jwt, dashboard]
-importance: 0.9
-title: JWT validation moved to shared middleware
-summary: JWT validation now happens in shared backend middleware, and dashboard depends on token payload shape.
-decisions:
-  - Do not parse JWT tokens directly inside route handlers.
-  - Use src/middleware/auth.ts for token validation.
-impact:
-  - Dashboard may break if token payload fields change.
-related_projects: [backend, dashboard, workers]
-important_files:
-  - src/middleware/auth.ts
-  - src/auth/jwt.ts
-retrieve_when:
-  - login
-  - JWT validation
-  - dashboard authentication
-```
-
-The writer creates `entries/<id>.md`, updates `INDEX.md`, and verifies the store.
-
-## Verify
-
-```bash
-agent-memory verify
-agent-memory verify --json
-```
-
-Run verification after memory creation, cleanup, superseding, or archiving.
-
-## Index Update
-
-```bash
-agent-memory index-update
-```
-
-Regenerates `INDEX.md` from active entries.
-
-## Clean
-
-Conservative cleanup operations:
-
-```bash
-agent-memory clean --find-duplicates
-agent-memory clean --supersede old-auth-token-format --by auth-token-format-v2
-agent-memory clean --archive old-auth-token-format --reason "promoted to docs"
-```
-
-Semantic merging is intentionally not automatic. The `memory-manager` decides merge policy; tools perform safe file operations.
-
-## Backup
-
-Create a timestamped backup archive before large cleanup or tool upgrades:
-
-```bash
-agent-memory backup
-```
-
-Choose an output path or directory:
-
-```bash
-agent-memory backup --output ~/backups/agent-memory-before-upgrade.tar.gz
-agent-memory backup --output ~/backups/
-```
-
-See [Day-2 Operations](operations.md) for update and recovery workflows.
+Create the replacement before superseding its predecessor. These are two
+independent transactions. If the second fails, both entries can remain
+active. `history` is an administrative view with full prior and current
+values. Keep its output private.
+
+See the [record specification](memory-system-spec.md) for field limits and
+[operations guide](operations.md) for backups and recovery.
