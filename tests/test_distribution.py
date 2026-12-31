@@ -41,7 +41,8 @@ def test_archives_exclude_local_files_and_account_names(tmp_path, command):
     root = Path(__file__).resolve().parents[1]
     required = set()
     for pattern in (
-        "LICENSE", "MANIFEST.in", "Makefile", "README.md", "pyproject.toml", "setup.cfg",
+        "CHANGELOG.md", "LICENSE", "MANIFEST.in", "Makefile", "NEWS.md", "README.md",
+        "pyproject.toml", "setup.cfg",
         ".containerignore", "Containerfile.dev", "scripts/sources.sh", *SCRIPTS,
         "assets/brand/README.md", "assets/brand/agent-memory-tools-forge-icon.svg",
         "assets/brand/agent-memory-tools-forge-icon-tokens.css",
@@ -63,7 +64,8 @@ def test_archives_exclude_local_files_and_account_names(tmp_path, command):
 
     marker = b"# " + uuid4().hex.encode()
     local = [
-        ".env", "AGENTS.md", "AUTHORS.local", "docs/internal/example.md",
+        ".env", "AGENTS.md", "AUTHORS.local", "NEWS.draft.md", "CHANGELOG.local.md",
+        "docs/internal/example.md",
         "docs/draft.md", "integrations/opencode/local.example",
         "src/agent_memory_tools/memory.db", "src/other/__init__.py",
         "src/agent_memory_tools/local.py", "tests/test_local.py",

@@ -13,7 +13,7 @@ With [OpenCode](docs/opencode.md), the primary agent delegates memory
 requests to `memory-manager`. The subagent uses a local MCP server over
 stdio. It starts with read-only access.
 
-[Documentation](docs/README.md)
+[Documentation](docs/README.md) · [News](NEWS.md) · [Changelog](CHANGELOG.md)
 
 ## Requirements
 
@@ -22,6 +22,9 @@ The CLI uses only the standard library. Storage and search run locally
 without a network service, Node.js or a separate model.
 
 ## Quick Start
+
+**Already using v1?** [Try the alpha alongside v1](docs/operations.md#try-v2-alongside-v1).
+The new CLI uses a separate SQLite database and does not import Markdown.
 
 From the repository root, install with `pipx` and add its application
 directory to this shell's `PATH`. The `mcp` extra includes the server
@@ -34,10 +37,11 @@ export PATH="${bin_dir:?}:$PATH"
 agent-memory --version
 ```
 
-Save a fact in a temporary database and find it by file path:
+Check that the version is `2.0.0a1`. Save a fact in a temporary database
+and find it by file path:
 
 ```sh
-demo_dir="$(mktemp -d)"
+demo_dir="$(realpath -e -- "$(mktemp -d)")"
 demo="${demo_dir:?}/memory.db"
 agent-memory --db "$demo" init
 agent-memory --db "$demo" remember --project billing --input - <<'JSON'

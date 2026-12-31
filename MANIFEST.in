@@ -1,6 +1,6 @@
 # Start fresh: setuptools may have read a cached SOURCES.txt.
 global-exclude *
-include LICENSE MANIFEST.in Makefile README.md pyproject.toml setup.cfg
+include CHANGELOG.md LICENSE MANIFEST.in Makefile NEWS.md README.md pyproject.toml setup.cfg
 include .containerignore Containerfile.dev
 include scripts/build scripts/devshell scripts/in-container scripts/lint scripts/sources.sh scripts/test
 include src/agent_memory_tools/__init__.py src/agent_memory_tools/cli.py

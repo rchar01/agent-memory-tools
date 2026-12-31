@@ -12,11 +12,14 @@ private directory outside the repository. `init` creates an empty database
 and refuses to overwrite an existing file. `backup` creates a verified copy.
 Other commands require an existing store.
 
+If `AGENT_MEMORY_DIR` is still set for v1, specify `--db` or
+`AGENT_MEMORY_DB`. Otherwise v2 stops before opening the default store.
+
 The examples below use a separate temporary database. Run them in order
 in the same shell:
 
 ```sh
-example_dir="$(mktemp -d)"
+example_dir="$(realpath -e -- "$(mktemp -d)")"
 db="${example_dir:?}/memory.db"
 agent-memory --db "$db" init
 agent-memory --db "$db" verify
@@ -63,8 +66,9 @@ in the recall request. Writes always target the configured project.
 
 ## Correct, Replace or Archive
 
-Check the current revision first. An update replaces the supplied fields,
+Check the current revision first. A correction replaces the supplied fields,
 including entire arrays. It clears `verified_at` unless supplied again.
+Superseding or archiving a record preserves its verification date.
 If another writer has changed the record, review the new revision before
 retrying.
 

@@ -5,6 +5,38 @@ filesystem with working SQLite locks, hard links and directory `fsync`.
 New databases and snapshots have mode `0600`. They contain plaintext for
 all projects, including archived records and previous revisions.
 
+## Try v2 Alongside v1
+
+Use v1 to back up your Markdown directory and check that the archive
+contains your entries. Keep the v1 CLI for those files. If you installed
+v1 in editable mode, leave its checkout on v1 and unpack v2 separately.
+The alpha has no Markdown importer.
+
+A plain `pipx install` can leave v1 in place. `make update` requires an
+existing v2 database. From the v2 source directory, use an unused pipx
+suffix to install `agent-memory-alpha` alongside `agent-memory`:
+
+```sh
+pipx install --suffix=-alpha '.[mcp]'
+bin_dir="$(pipx environment --value PIPX_BIN_DIR)"
+alpha="${bin_dir:?}/agent-memory-alpha"
+"$alpha" --version
+trial_dir="$(realpath -e -- "$(mktemp -d)")"
+db="${trial_dir:?}/memory.db"
+"$alpha" --db "$db" init
+"$alpha" --db "$db" verify
+```
+
+Expect version `2.0.0a1` and zero memories. Use `"$alpha" --db "$db"`
+in place of `agent-memory --db "$demo"` in the
+[quick start](../README.md#quick-start), starting with `remember`.
+For [OpenCode](opencode.md#configure-a-trusted-workspace), use a test
+workspace with the absolute paths to the alpha executable and database.
+
+To end the trial, disconnect the test workspace and run
+`pipx uninstall agent-memory-tools-alpha`. This leaves v1 and both stores
+in place. The trial database is in a temporary directory.
+
 ## Backup and Recovery
 
 `agent-memory verify` checks the schema, SQLite integrity, foreign keys,
@@ -38,6 +70,9 @@ sidecars together. Never overwrite the active database during recovery.
 
 ## Update a pipx Installation
 
+This procedure applies to an existing **unsuffixed v2 installation**.
+For v1, [install the alpha separately](#try-v2-alongside-v1).
+Unset `MEMORY_DIR` and `AGENT_MEMORY_DIR` in the maintenance shell.
 Use a reviewed checkout with the [development tools](../README.md#development).
 Select the pipx launcher so another copy on `PATH` cannot shadow it:
 
