@@ -21,14 +21,14 @@ locally without a network service, Node.js or a model.
 
 ## Quick Start
 
-**Using v1?** Back up your Markdown store with the v1 CLI and
+**Using v1?** Back up your Markdown store with the
+[v1.1.0 CLI](https://codeberg.org/rch/agent-memory-tools/src/tag/v1.1.0) and
 [install the alpha separately](docs/operations.md#try-v2-alongside-v1).
 The alpha cannot read v1 entries or restore v1 backups.
 
 Unpack the [v2.0.0a1 source archive](https://codeberg.org/rch/agent-memory-tools/archive/v2.0.0a1.tar.gz)
 in an empty directory and enter `agent-memory-tools/`. If you use Git,
-start at the root of a `v2.0.0a1` checkout. Codeberg's default branch
-contains v1.
+start at the root of a `v2.0.0a1` checkout.
 
 Install `agent-memory` for your account and add it to this shell's `PATH`.
 The `mcp` extra includes the server for [OpenCode](#opencode). For the
